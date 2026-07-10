@@ -37,10 +37,12 @@ public class Student {
 
     /**
      * Owning side of the one-to-one relationship.
-     * The "students" table holds a "card_id" foreign key.
-     * Cascade persists/removes the card together with the student.
+     * The "students" table holds a unique "card_id" foreign key.
+     * Cards are managed independently (see CardController), so we cascade only
+     * PERSIST/MERGE and do NOT use orphanRemoval — detaching a card leaves it
+     * in the database to be reused or reassigned.
      */
-    @OneToOne(cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
-    @JoinColumn(name = "card_id", referencedColumnName = "id")
+    @OneToOne(cascade = {CascadeType.PERSIST, CascadeType.MERGE}, fetch = FetchType.LAZY)
+    @JoinColumn(name = "card_id", referencedColumnName = "id", unique = true)
     private Card card;
 }

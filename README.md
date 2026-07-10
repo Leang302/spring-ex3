@@ -32,28 +32,47 @@ backed by PostgreSQL.
    ```
 
 ## Swagger UI
-Once running: http://localhost:8080/swagger-ui.html
+Once running: http://localhost:8081/swagger-ui.html
 
 ## Endpoints
-| Method | Path                 | Description                     |
-|--------|----------------------|---------------------------------|
-| GET    | `/api/students`      | List all students               |
-| GET    | `/api/students/{id}` | Get one student                 |
-| POST   | `/api/students`      | Create a student with a card    |
-| PUT    | `/api/students/{id}` | Update a student and its card   |
-| DELETE | `/api/students/{id}` | Delete a student (and its card) |
 
-## Example request
+### Students
+| Method | Path                 | Description                                        |
+|--------|----------------------|---------------------------------------------------|
+| GET    | `/api/students`      | List all students                                 |
+| GET    | `/api/students/{id}` | Get one student                                   |
+| POST   | `/api/students`      | Create a student (optionally link a card by id)   |
+| PUT    | `/api/students/{id}` | Update a student (set/change/clear card by id)    |
+| DELETE | `/api/students/{id}` | Delete a student                                  |
+
+### Cards
+| Method | Path              | Description                                     |
+|--------|-------------------|-------------------------------------------------|
+| GET    | `/api/cards`      | List all cards                                  |
+| GET    | `/api/cards/{id}` | Get one card                                    |
+| POST   | `/api/cards`      | Create a card                                   |
+| PUT    | `/api/cards/{id}` | Update a card                                   |
+| DELETE | `/api/cards/{id}` | Delete a card (detached from its student first) |
+
+## Example: create a card, then a student linked to it
 ```bash
-curl -X POST http://localhost:8080/api/students \
+# 1. Create a card -> returns { "id": 1, ... }
+curl -X POST http://localhost:8081/api/cards \
   -H "Content-Type: application/json" \
-  -d '{
-        "name": "Jane Doe",
-        "email": "jane.doe@example.com",
-        "card": { "cardNumber": "CARD-1001", "issuedBy": "University Registrar" }
-      }'
+  -d '{ "cardNumber": "CARD-1001", "issuedBy": "University Registrar" }'
+
+# 2. Create a student and link card 1 in the same request
+curl -X POST http://localhost:8081/api/students \
+  -H "Content-Type: application/json" \
+  -d '{ "name": "Jane Doe", "email": "jane.doe@example.com", "cardId": 1 }'
+
+# Change or clear the card later via update:
+#   "cardId": 2    -> switch to card 2
+#   "cardId": null -> detach the card (card row is kept)
 ```
 
 ## Relationship model
-`Student` is the **owning side**: the `students` table holds a `card_id` foreign key to `cards`.
-`cascade = ALL` + `orphanRemoval = true` mean the card is persisted and deleted along with the student.
+`Student` is the **owning side**: the `students` table holds a unique `card_id` foreign key to `cards`.
+Cards are managed independently through the Cards API, so the association cascades only
+`PERSIST`/`MERGE` (no `orphanRemoval`) — detaching or deleting a student leaves the card in place.
+A card can be held by at most one student (enforced by the unique `card_id` column).

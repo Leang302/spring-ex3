@@ -7,6 +7,7 @@ import com.example.onetoone.entity.Student;
 import com.example.onetoone.exception.DuplicateResourceException;
 import com.example.onetoone.exception.ResourceNotFoundException;
 import com.example.onetoone.mapper.StudentMapper;
+import com.example.onetoone.repository.CardRepository;
 import com.example.onetoone.repository.StudentRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -19,6 +20,7 @@ import java.util.List;
 public class StudentService {
 
     private final StudentRepository studentRepository;
+    private final CardRepository cardRepository;
 
     @Transactional(readOnly = true)
     public List<StudentResponse> findAll() {
@@ -37,8 +39,9 @@ public class StudentService {
         if (studentRepository.existsByEmail(request.getEmail())) {
             throw new DuplicateResourceException("Student already exists with email: " + request.getEmail());
         }
-        Student saved = studentRepository.save(StudentMapper.toEntity(request));
-        return StudentMapper.toResponse(saved);
+        Student student = StudentMapper.toEntity(request);
+        applyCard(student, request.getCardId());
+        return StudentMapper.toResponse(studentRepository.save(student));
     }
 
     @Transactional
@@ -52,15 +55,7 @@ public class StudentService {
 
         student.setName(request.getName());
         student.setEmail(request.getEmail());
-
-        // Update the associated card in place (orphanRemoval handles replacement).
-        Card card = student.getCard();
-        if (card == null) {
-            student.setCard(StudentMapper.toCardEntity(request.getCard()));
-        } else {
-            card.setCardNumber(request.getCard().getCardNumber());
-            card.setIssuedBy(request.getCard().getIssuedBy());
-        }
+        applyCard(student, request.getCardId());
 
         return StudentMapper.toResponse(studentRepository.save(student));
     }
@@ -69,6 +64,28 @@ public class StudentService {
     public void delete(Long id) {
         Student student = getOrThrow(id);
         studentRepository.delete(student);
+    }
+
+    /**
+     * Links the given card id onto the student. A null id detaches any current card;
+     * otherwise the card must exist and not already be held by a different student.
+     */
+    private void applyCard(Student student, Long cardId) {
+        if (cardId == null) {
+            student.setCard(null);
+            return;
+        }
+        Card card = cardRepository.findById(cardId)
+                .orElseThrow(() -> new ResourceNotFoundException("Card not found with id: " + cardId));
+
+        studentRepository.findByCardId(cardId).ifPresent(holder -> {
+            if (!holder.getId().equals(student.getId())) {
+                throw new DuplicateResourceException(
+                        "Card " + cardId + " is already assigned to student " + holder.getId());
+            }
+        });
+
+        student.setCard(card);
     }
 
     private Student getOrThrow(Long id) {

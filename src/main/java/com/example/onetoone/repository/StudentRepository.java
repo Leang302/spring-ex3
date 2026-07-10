@@ -12,4 +12,7 @@ public interface StudentRepository extends JpaRepository<Student, Long> {
     boolean existsByEmail(String email);
 
     Optional<Student> findByEmail(String email);
+
+    /** The student currently holding the given card, if any. */
+    Optional<Student> findByCardId(Long cardId);
 }
