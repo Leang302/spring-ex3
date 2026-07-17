@@ -42,7 +42,7 @@ public class Student {
      * PERSIST/MERGE and do NOT use orphanRemoval — detaching a card leaves it
      * in the database to be reused or reassigned.
      */
-    @OneToOne(cascade = {CascadeType.PERSIST, CascadeType.MERGE}, fetch = FetchType.LAZY)
+    @OneToOne(cascade = CascadeType.ALL, fetch = FetchType.LAZY)
     @JoinColumn(name = "card_id", referencedColumnName = "id", unique = true)
     private Card card;
 }

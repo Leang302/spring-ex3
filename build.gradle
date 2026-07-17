@@ -25,6 +25,7 @@ repositories {
 
 ext {
     springdocVersion = '2.6.0'
+    modelMapperVersion = '3.2.4'
 }
 
 dependencies {
@@ -39,6 +40,9 @@ dependencies {
 
     // Swagger / OpenAPI UI
     implementation "org.springdoc:springdoc-openapi-starter-webmvc-ui:${springdocVersion}"
+
+    // ModelMapper
+    implementation "org.modelmapper:modelmapper:${modelMapperVersion}"
 
     // PostgreSQL driver
     runtimeOnly 'org.postgresql:postgresql'

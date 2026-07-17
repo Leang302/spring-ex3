@@ -1,11 +1,6 @@
 package com.example.onetoone.entity;
 
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
-import jakarta.persistence.Table;
+import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
@@ -30,4 +25,6 @@ public class Card {
 
     @Column(name = "issued_by")
     private String issuedBy;
+    @OneToOne(mappedBy = "card")
+    private Student student;
 }

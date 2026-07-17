@@ -6,10 +6,10 @@ import com.example.onetoone.entity.Card;
 import com.example.onetoone.entity.Student;
 import com.example.onetoone.exception.DuplicateResourceException;
 import com.example.onetoone.exception.ResourceNotFoundException;
-import com.example.onetoone.mapper.StudentMapper;
 import com.example.onetoone.repository.CardRepository;
 import com.example.onetoone.repository.StudentRepository;
 import lombok.RequiredArgsConstructor;
+import org.modelmapper.ModelMapper;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -21,17 +21,18 @@ public class StudentService {
 
     private final StudentRepository studentRepository;
     private final CardRepository cardRepository;
+    private final ModelMapper modelMapper;
 
     @Transactional(readOnly = true)
     public List<StudentResponse> findAll() {
         return studentRepository.findAll().stream()
-                .map(StudentMapper::toResponse)
+                .map(student -> modelMapper.map(student, StudentResponse.class))
                 .toList();
     }
 
     @Transactional(readOnly = true)
     public StudentResponse findById(Long id) {
-        return StudentMapper.toResponse(getOrThrow(id));
+        return modelMapper.map(getOrThrow(id), StudentResponse.class);
     }
 
     @Transactional
@@ -39,9 +40,9 @@ public class StudentService {
         if (studentRepository.existsByEmail(request.getEmail())) {
             throw new DuplicateResourceException("Student already exists with email: " + request.getEmail());
         }
-        Student student = StudentMapper.toEntity(request);
+        Student student = modelMapper.map(request, Student.class);
         applyCard(student, request.getCardId());
-        return StudentMapper.toResponse(studentRepository.save(student));
+        return modelMapper.map(studentRepository.save(student), StudentResponse.class);
     }
 
     @Transactional
@@ -57,7 +58,7 @@ public class StudentService {
         student.setEmail(request.getEmail());
         applyCard(student, request.getCardId());
 
-        return StudentMapper.toResponse(studentRepository.save(student));
+        return modelMapper.map(studentRepository.save(student), StudentResponse.class);
     }
 
     @Transactional
